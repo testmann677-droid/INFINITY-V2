@@ -282,16 +282,24 @@ void ResizeD3D(UINT width, UINT height) {
 }
 
 // ---- fonts ----
+std::string g_fontRegular;
+std::string g_fontMedium;
+
 void LoadFonts() {
   ImGuiIO& io = ImGui::GetIO();
-  std::string regular = LoadResourceBytes(IDR_FONT_REGULAR);
-  std::string medium = LoadResourceBytes(IDR_FONT_MEDIUM);
+  // Since ImGui 1.92 the font atlas reads the TTF data lazily, so the buffers must
+  // live for the whole atlas lifetime. Keep them in globals and do not give
+  // ownership to the atlas.
+  g_fontRegular = LoadResourceBytes(IDR_FONT_REGULAR);
+  g_fontMedium = LoadResourceBytes(IDR_FONT_MEDIUM);
+  ImFontConfig cfg;
+  cfg.FontDataOwnedByAtlas = false;
   ImFont* def = nullptr;
-  if (!regular.empty()) {
-    def = io.Fonts->AddFontFromMemoryTTF((void*)regular.data(), (int)regular.size(), 17.0f);
+  if (!g_fontRegular.empty()) {
+    def = io.Fonts->AddFontFromMemoryTTF((void*)g_fontRegular.data(), (int)g_fontRegular.size(), 16.0f, &cfg);
   }
-  if (!medium.empty()) {
-    io.Fonts->AddFontFromMemoryTTF((void*)medium.data(), (int)medium.size(), 17.0f);
+  if (!g_fontMedium.empty()) {
+    io.Fonts->AddFontFromMemoryTTF((void*)g_fontMedium.data(), (int)g_fontMedium.size(), 16.0f, &cfg);
   }
   if (!def) def = io.Fonts->AddFontDefault();
   io.FontDefault = def;
