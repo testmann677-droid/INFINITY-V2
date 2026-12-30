@@ -1,2 +1,4 @@
 Infinity self test
-PASS
+FAIL: single edit presses the edit key
+FAIL: single edit selects a tile
+2 check(s) failed

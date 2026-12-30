@@ -4,6 +4,8 @@
 -- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe - skipped
 -- Detecting CXX compile features
 -- Detecting CXX compile features - done
+-- [download 1% complete]
+-- [download 2% complete]
 -- [download 3% complete]
 -- [download 5% complete]
 -- [download 7% complete]
@@ -27,6 +29,7 @@
 -- [download 38% complete]
 -- [download 39% complete]
 -- [download 41% complete]
+-- [download 42% complete]
 -- [download 44% complete]
 -- [download 46% complete]
 -- [download 47% complete]
@@ -62,5 +65,5 @@
 -- [download 99% complete]
 -- [download 100% complete]
 -- Configuring done (27.8s)
--- Generating done (0.0s)
+-- Generating done (0.1s)
 -- Build files have been written to: D:/a/INFINITY-V2/INFINITY-V2/build
