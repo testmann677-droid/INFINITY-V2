@@ -30,32 +30,64 @@ Call Stack (most recent call first):
   CMakeLists.txt:13 (include)
 
 
-CMake Warning (author) at C:/Program Files/CMake/share/cmake-4.5/Modules/FetchContent.cmake:1386 (message):
-  The DOWNLOAD_EXTRACT_TIMESTAMP option was not given and policy CMP0135 is
-  not set.  The policy's OLD behavior will be used.  When using a URL
-  download, the timestamps of extracted files should preferably be that of
-  the time of extraction, otherwise code that depends on the extracted
-  contents might not be rebuilt if the URL changes.  The OLD behavior
-  preserves the timestamps from the archive instead, but this is usually not
-  what you want.  Update your project to the NEW behavior or specify the
-  DOWNLOAD_EXTRACT_TIMESTAMP option with a value of true to avoid this
-  robustness issue.
-Call Stack (most recent call first):
-  CMakeLists.txt:22 (FetchContent_Declare)
-This warning is for project developers.  Use -Wno-author to suppress it.
-
-CMake Error at build/_deps/json-src/CMakeLists.txt:1 (cmake_minimum_required):
-  Invalid CMAKE_POLICY_VERSION_MINIMUM value "3".  A numeric
-  major.minor[.patch[.tweak]] must be given.
-
-
-CMake Error at C:/Program Files/CMake/share/cmake-4.5/Modules/ExternalProject/shared_internal_commands.cmake:1 (cmake_policy):
-  Invalid CMAKE_POLICY_VERSION_MINIMUM value "3".  A numeric
-  major.minor[.patch[.tweak]] must be given.
-Call Stack (most recent call first):
-  C:/Program Files/CMake/share/cmake-4.5/Modules/ExternalProject.cmake:1444 (include)
-  build/_deps/json-src/CMakeLists.txt:23 (include)
-
-
--- Using the multi-header code from D:/a/INFINITY-V2/INFINITY-V2/build/_deps/json-src/include/
+-- [download 0% complete]
+-- [download 2% complete]
+-- [download 3% complete]
+-- [download 5% complete]
+-- [download 7% complete]
+-- [download 9% complete]
+-- [download 10% complete]
+-- [download 12% complete]
+-- [download 14% complete]
+-- [download 15% complete]
+-- [download 17% complete]
+-- [download 19% complete]
+-- [download 21% complete]
+-- [download 22% complete]
+-- [download 24% complete]
+-- [download 26% complete]
+-- [download 27% complete]
+-- [download 29% complete]
+-- [download 31% complete]
+-- [download 33% complete]
+-- [download 34% complete]
+-- [download 36% complete]
+-- [download 38% complete]
+-- [download 40% complete]
+-- [download 41% complete]
+-- [download 43% complete]
+-- [download 45% complete]
+-- [download 46% complete]
+-- [download 48% complete]
+-- [download 50% complete]
+-- [download 52% complete]
+-- [download 53% complete]
+-- [download 55% complete]
+-- [download 57% complete]
+-- [download 58% complete]
+-- [download 60% complete]
+-- [download 61% complete]
+-- [download 63% complete]
+-- [download 65% complete]
+-- [download 66% complete]
+-- [download 68% complete]
+-- [download 70% complete]
+-- [download 72% complete]
+-- [download 73% complete]
+-- [download 75% complete]
+-- [download 77% complete]
+-- [download 79% complete]
+-- [download 80% complete]
+-- [download 82% complete]
+-- [download 84% complete]
+-- [download 85% complete]
+-- [download 87% complete]
+-- [download 89% complete]
+-- [download 91% complete]
+-- [download 92% complete]
+-- [download 94% complete]
+-- [download 96% complete]
+-- [download 97% complete]
+-- [download 99% complete]
+-- [download 100% complete]
 -- Configuring incomplete, errors occurred!
