@@ -13,10 +13,10 @@ struct EngineConfig {
   std::map<std::string, bool> on;                              // feature id -> on
   std::map<std::string, std::map<std::string, int>> vals;      // feature id -> setting key -> value
   std::array<int, 31> keys{};                                  // bind id -> scan code (0 = unbound)
-  std::array<int, 2> fps{90, 144};
-  std::array<int, 2> ping{30, 70};
+  std::array<int, 2> fps{60, 144};
+  std::array<int, 2> ping{0, 0};
   int displayLimit = 0;                                        // index into kTuningLimit
-  int tuneFor = 1;                                             // Speed=0, Balance=1, Reliability=2
+  int tuneFor = 2;                                             // Speed=0, Balance=1, Reliability=2
   bool tuningOn = false;
   std::vector<std::pair<int, int>> combo;                      // recorded combo: {time ms, key code}
   std::array<float, 4> aim{0.f, 0.f, 0.f, 0.f};

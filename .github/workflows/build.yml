@@ -15,30 +15,6 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Import source drop
-        shell: pwsh
-        run: |
-          $url = ""
-          if (Test-Path source_url.txt) { $url = (Get-Content source_url.txt -Raw).Trim() }
-          if ($url) {
-            $zip = Join-Path $env:RUNNER_TEMP "src.zip"
-            Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
-            $dir = Join-Path $env:RUNNER_TEMP "src"
-            if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
-            Expand-Archive -Path $zip -DestinationPath $dir -Force
-            Get-ChildItem -Path $dir -Force | Where-Object { $_.Name -ne '.github' -and $_.Name -ne 'source_url.txt' } | ForEach-Object {
-              Copy-Item -Path $_.FullName -Destination $PWD -Recurse -Force
-            }
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            git diff --cached --quiet
-            if ($LASTEXITCODE -ne 0) {
-              git commit -m "Import INFINITY-V2 source (exe-only rebuild)"
-              git push origin "HEAD:main"
-            }
-          }
-
       - name: MSVC environment
         uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -93,9 +69,9 @@ jobs:
           Set-Content -Path release_body.md -Value $notes -Encoding utf8
           gh release view v1.1.0 *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create v1.1.0 --title "Infinity 1.1 - rebuilt from the exe" --notes-file release_body.md --target "${{ github.sha }}"
+            gh release create v1.1.0 --title "Infinity 1.1 - exe-only rebuild (not verified 1:1)" --notes-file release_body.md --target "${{ github.sha }}"
           } else {
-            gh release edit v1.1.0 --notes-file release_body.md
+            gh release edit v1.1.0 --title "Infinity 1.1 - exe-only rebuild (not verified 1:1)" --notes-file release_body.md
           }
           if ($LASTEXITCODE -ne 0) { exit 1 }
           gh release upload v1.1.0 build/Infinity.exe --clobber
