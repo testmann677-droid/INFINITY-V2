@@ -39,22 +39,27 @@ jobs:
             }
           }
 
-      - name: Configure (MSVC Release)
+      - name: MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure (Ninja Release)
         shell: pwsh
         run: |
-          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 2>&1 | Tee-Object -FilePath configure.log
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 2>&1 | Tee-Object -FilePath configure.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build
         shell: pwsh
         run: |
-          cmake --build build --config Release --parallel 2>&1 | Tee-Object -FilePath build.log
+          cmake --build build --parallel 2>&1 | Tee-Object -FilePath build.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Self test
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath "build\Release\Infinity.exe" -ArgumentList "--selftest" -NoNewWindow -Wait -PassThru -RedirectStandardOutput "selftest.log" -RedirectStandardError "selftest.err"
+          $p = Start-Process -FilePath "build\Infinity.exe" -ArgumentList "--selftest" -NoNewWindow -Wait -PassThru -RedirectStandardOutput "selftest.log" -RedirectStandardError "selftest.err"
           if (Test-Path selftest.log) { Get-Content selftest.log }
           if (Test-Path selftest.err) { Get-Content selftest.err }
           if ($p.ExitCode -ne 0) { Write-Error "selftest failed with exit code $($p.ExitCode)"; exit 1 }
@@ -63,16 +68,16 @@ jobs:
       - name: Hash
         shell: pwsh
         run: |
-          $h = (Get-FileHash build\Release\Infinity.exe -Algorithm SHA256).Hash.ToLower()
+          $h = (Get-FileHash build\Infinity.exe -Algorithm SHA256).Hash.ToLower()
           "SHA256=$h" | Tee-Object -FilePath hash.txt
-          Add-Content -Path hash.txt -Value "bytes=$((Get-Item build\Release\Infinity.exe).Length)"
+          Add-Content -Path hash.txt -Value "bytes=$((Get-Item build\Infinity.exe).Length)"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: Infinity-windows-x64
           path: |
-            build/Release/Infinity.exe
+            build/Infinity.exe
             selftest.log
             hash.txt
 
@@ -81,8 +86,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $hash = (Get-FileHash build\Release\Infinity.exe -Algorithm SHA256).Hash.ToLower()
-          $size = (Get-Item build\Release\Infinity.exe).Length
+          $hash = (Get-FileHash build\Infinity.exe -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item build\Infinity.exe).Length
           $notes = Get-Content RELEASE_NOTES.md -Raw
           $notes += "`nBuild: commit ${{ github.sha }}, Windows x64, MSVC Release, built on GitHub Actions.`nAsset: Infinity.exe ($size bytes, SHA-256 $hash).`n"
           Set-Content -Path release_body.md -Value $notes -Encoding utf8
@@ -93,7 +98,7 @@ jobs:
             gh release edit v1.1.0 --notes-file release_body.md
           }
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          gh release upload v1.1.0 build/Release/Infinity.exe --clobber
+          gh release upload v1.1.0 build/Infinity.exe --clobber
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Keep CI logs in repo
