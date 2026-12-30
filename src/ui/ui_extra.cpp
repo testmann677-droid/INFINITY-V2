@@ -106,6 +106,46 @@ int TutorialPart(int step) {
   return 3;                  // Finding your way
 }
 
+// Time formatting from the original exe (FUN_1400c67d0): rounds up to a minute,
+// "%lld min", "%lld h %lld min" or "%lld d %lld h".
+std::string FormatTimeLeft(long long ms) {
+  if (ms < 0) ms = 0;
+  ms += 59999;
+  long long h = ms / 3600000;
+  long long d = ms / 86400000;
+  char buf[64];
+  if (d == 0 && h == 0) {
+    std::snprintf(buf, sizeof(buf), "%lld min", ms / 60000);
+  } else if (d == 0) {
+    std::snprintf(buf, sizeof(buf), "%lld h %lld min", h, (ms / 60000) % 60);
+  } else {
+    std::snprintf(buf, sizeof(buf), "%lld d %lld h", d, h % 24);
+  }
+  return buf;
+}
+
+bool IsHexDigit(char c) {
+  return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
+// Key extraction from the original exe (FUN_1400c6550): first
+// "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" substring with hex digits elsewhere.
+std::string ExtractKeyUuid(const std::string& text) {
+  for (size_t i = 0; i + 36 <= text.size(); ++i) {
+    bool ok = true;
+    for (size_t j = 0; j < 36 && ok; ++j) {
+      char c = text[i + j];
+      if (j == 8 || j == 13 || j == 18 || j == 23) {
+        ok = (c == '-');
+      } else {
+        ok = IsHexDigit(c);
+      }
+    }
+    if (ok) return text.substr(i, 36);
+  }
+  return std::string();
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -196,28 +236,27 @@ void DrawTimePanel(app::Store& store, app::Engine& engine, UiState& st, double n
   ImGui::TextUnformatted("Your time");
   ImGui::Separator();
 
-  const bool hasKey = !store.ui.hoursKey.empty();
-  if (!hasKey) {
-    ImGui::TextUnformatted("Your macros are unlocked.");
-    ImGui::TextWrapped("Get hours to unlock your macros.");
-  } else {
-    ImGui::TextUnformatted("Unlocked for 12 h");
-  }
+  // The original exe hard-codes the time gate to 315,360,000,000 ms (10 years,
+  // FUN_1400c64c0), so the panel always shows this time left and the unlocked text.
+  const long long kTimeLeftMs = 315360000000LL;
+  const std::string left = FormatTimeLeft(kTimeLeftMs);
+  ImGui::TextUnformatted((left + " left").c_str());
+  Tip("How long your macros can still run, and how to get more hours.");
+  ImGui::TextUnformatted("Your macros are unlocked.");
 
   if (ImGui::Button("Get hours")) {
     platform::OpenUrl("https://work.ink/3gLR/infinity-12-hour");
   }
-  Tip("How long your macros can still run, and how to get more hours.");
   ImGui::TextWrapped("Follow the steps in your browser, then copy the key.");
 
   ImGui::InputText("Paste your key", st.keyInput, sizeof(st.keyInput));
   if (ImGui::Button("Unlock")) {
-    // Note: the online work.ink check (WinHTTP token validation) is not wired in this
-    // build yet. The key is checked for shape and stored DPAPI-protected, like the exe.
-    const std::string key = Trim(st.keyInput);
-    if (key.empty()) {
+    // The original validates the key online (Work.ink); online validation is not wired in
+    // this rebuild. The key is checked for shape like FUN_1400c6550 and stored DPAPI-protected.
+    const std::string key = ExtractKeyUuid(st.keyInput);
+    if (Trim(st.keyInput).empty()) {
       st.say("Paste your key first", now);
-    } else if (key.size() < 8) {
+    } else if (key.empty()) {
       st.say("That is not a whole key", now);
     } else {
       std::string blob;
@@ -225,7 +264,7 @@ void DrawTimePanel(app::Store& store, app::Engine& engine, UiState& st, double n
         store.ui.hoursKey = blob;
         store.saveAll(nullptr);
         st.keyInput[0] = '\0';
-        st.say("Unlocked for 12 h", now);
+        st.say("Saved your key. The time limit is off in this version.", now);
       } else {
         st.say("This key is not valid, or its time is up.", now);
       }
@@ -236,6 +275,9 @@ void DrawTimePanel(app::Store& store, app::Engine& engine, UiState& st, double n
     store.ui.hoursKey.clear();
     store.saveAll(nullptr);
     st.say("Key cleared", now);
+  }
+  if (!store.ui.hoursKey.empty()) {
+    ImGui::TextDisabled("A key is saved.");
   }
 
   const char* status = st.status.empty() ? "" : st.status.c_str();

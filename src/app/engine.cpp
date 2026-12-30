@@ -18,6 +18,7 @@
 #include <climits>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <initializer_list>
 #include <map>
 #include <set>
@@ -179,10 +180,47 @@ struct Engine::Impl {
   uint64_t pulloutEnd = 0;
 
   // ---------------------------------------------------------------- config helpers
+  // Feature id aliases: the exe's own ids are "instabuild", "clicksprint" and "pullout".
+  static const char* exeAlias(const char* id) {
+    if (std::strcmp(id, "instant") == 0) return "instabuild";
+    if (std::strcmp(id, "sprint") == 0) return "clicksprint";
+    if (std::strcmp(id, "weaponpull") == 0) return "pullout";
+    return nullptr;
+  }
+  static const char* rebuildAlias(const char* id) {
+    if (std::strcmp(id, "instabuild") == 0) return "instant";
+    if (std::strcmp(id, "clicksprint") == 0) return "sprint";
+    if (std::strcmp(id, "pullout") == 0) return "weaponpull";
+    return nullptr;
+  }
+  bool featureOnAny(const char* id) const {
+    if (cfg->featureOn(id)) return true;
+    const char* a = exeAlias(id);
+    if (a && cfg->featureOn(a)) return true;
+    const char* b = rebuildAlias(id);
+    if (b && cfg->featureOn(b)) return true;
+    return false;
+  }
+  int valueAny(const char* id, const char* k, int missing) const {
+    int v = cfg->value(id, k, missing);
+    if (v != missing) return v;
+    const char* a = exeAlias(id);
+    if (a) {
+      v = cfg->value(a, k, missing);
+      if (v != missing) return v;
+    }
+    const char* b = rebuildAlias(id);
+    if (b) {
+      v = cfg->value(b, k, missing);
+      if (v != missing) return v;
+    }
+    return missing;
+  }
+
   bool isOn(std::initializer_list<const char*> ids) const {
     if (!cfg) return false;
     for (const char* id : ids) {
-      if (cfg->featureOn(id)) return true;
+      if (featureOnAny(id)) return true;
     }
     return false;
   }
@@ -193,7 +231,7 @@ struct Engine::Impl {
     const int missing = INT_MIN;
     for (const char* id : ids) {
       for (const char* k : keys) {
-        int v = cfg->value(id, k, missing);
+        int v = valueAny(id, k, missing);
         if (v != missing) return v;
       }
     }
@@ -347,7 +385,7 @@ struct Engine::Impl {
     int weapon = clampi(val({"weaponpull"}, {"weapon"}, 0), 0, 1);
     int k = keyOf(weapon == 1 ? 19 : 3);
     if (k == 0) return;
-    int after = clampi(val({"weaponpull"}, {"after"}, 120), 0, 1000);
+    int after = clampi(val({"weaponpull"}, {"after"}, 40), 0, 1000);
     uint64_t at = t + (uint64_t)after;
     scheduleTap(at, k, owner, 30);
     uint64_t end = at + 30;
@@ -393,10 +431,10 @@ struct Engine::Impl {
   }
 
   // ---------------------------------------------------------------- drag edit
-  int dragDelay() const { return clampi(val({"drag"}, {"delay"}, 35), 0, 2000); }
-  int dragMinHold() const { return clampi(val({"drag"}, {"minHold"}, 30), 0, 2000); }
-  int dragExtraHold() const { return clampi(val({"drag"}, {"extraHold"}, 25), 0, 1000); }
-  int dragClickWait() const { return clampi(val({"drag"}, {"wait", "clickWait"}, 55), 0, 1000); }
+  int dragDelay() const { return clampi(val({"drag"}, {"delay"}, 15), 0, 2000); }
+  int dragMinHold() const { return clampi(val({"drag"}, {"minHold"}, 1), 0, 2000); }
+  int dragExtraHold() const { return clampi(val({"drag"}, {"extraHold"}, 0), 0, 1000); }
+  int dragClickWait() const { return clampi(val({"drag"}, {"wait", "clickWait"}, 100), 0, 1000); }
   int dragLookType() const { return clampi(val({"drag"}, {"look"}, 0), 0, 1); }
 
   void startDrag() {
@@ -513,9 +551,9 @@ struct Engine::Impl {
   void onSingleDown() {
     if (!isOn({"single"}) || single.active) return;
     int ex = val({"single"}, {"extras"}, 0);
-    int delay = clampi(val({"single"}, {"delay"}, 35), 0, 2000);
-    int minHold = clampi(val({"single"}, {"minHold"}, 30), 0, 2000);
-    int wait = clampi(val({"single"}, {"wait", "clickWait"}, 55), 0, 1000);
+    int delay = clampi(val({"single"}, {"delay"}, 15), 0, 2000);
+    int minHold = clampi(val({"single"}, {"minHold"}, 1), 0, 2000);
+    int wait = clampi(val({"single"}, {"wait", "clickWait"}, 100), 0, 1000);
     single.active = true;
     single.end = scheduleEditRound(nowMs, O_SINGLE, ex, delay, minHold, wait);
     if (single.end <= nowMs) single.end = nowMs + 1;
@@ -532,10 +570,10 @@ struct Engine::Impl {
   // ---------------------------------------------------------------- double edit
   void startDoubleRound(uint64_t now) {
     int ex = val({"double"}, {"extras"}, 0);
-    int delay = clampi(val({"double"}, {"delay"}, 35), 0, 2000);
-    int minHold = clampi(val({"double"}, {"minHold"}, 30), 0, 2000);
-    int wait = clampi(val({"double"}, {"wait", "clickWait"}, 55), 0, 1000);
-    int interval = clampi(val({"double"}, {"interval"}, 180), 10, 3000);
+    int delay = clampi(val({"double"}, {"delay"}, 15), 0, 2000);
+    int minHold = clampi(val({"double"}, {"minHold"}, 1), 0, 2000);
+    int wait = clampi(val({"double"}, {"wait", "clickWait"}, 100), 0, 1000);
+    int interval = clampi(val({"double"}, {"interval"}, 100), 10, 3000);
     dbl.roundEnd = scheduleEditRound(now, O_DOUBLE, ex, delay, minHold, wait);
     if (dbl.roundEnd <= now) dbl.roundEnd = now + 1;
     dbl.nextAt = dbl.roundEnd + (uint64_t)interval;
@@ -587,7 +625,7 @@ struct Engine::Impl {
   void startSimpleTap() {
     int ek = keyOf(0);
     if (ek != 0) scheduleTap(nowMs, ek, O_SIMPLE, 30);
-    int gap = clampi(val({"simple"}, {"interval"}, 120), 10, 3000);
+    int gap = clampi(val({"simple"}, {"interval"}, 100), 10, 3000);
     simpleNext = nowMs + (uint64_t)gap;
   }
 
@@ -629,9 +667,9 @@ struct Engine::Impl {
     if (drag.active) return;                 // not while you hold a drag edit
     int ek = keyOf(0);
     if (ek == 0) return;
-    int delay = clampi(val({"quickreset"}, {"delay"}, 35), 0, 2000);
-    int wait = clampi(val({"quickreset"}, {"wait"}, 120), 0, 3000);
-    int minHold = clampi(val({"quickreset"}, {"minHold"}, 30), 10, 2000);
+    int delay = clampi(val({"quickreset"}, {"delay"}, 20), 0, 2000);
+    int wait = clampi(val({"quickreset"}, {"wait"}, 100), 0, 3000);
+    int minHold = clampi(val({"quickreset"}, {"minHold"}, 1), 10, 2000);
     uint64_t t = nowMs;
     scheduleTap(t, ek, O_QR, 25);            // open the edit
     t += 25 + (uint64_t)delay;
@@ -661,7 +699,7 @@ struct Engine::Impl {
     int fire = keyOf(18), wall = keyOf(5), place = keyOf(9);
     if (fire == 0 || wall == 0 || place == 0) return;  // no timeline without the output keys
     int shots = clampi(val({"prefire"}, {"shots"}, 1), 1, 10);
-    int wait = clampi(val({"prefire"}, {"wait"}, 120), 0, 3000);
+    int wait = clampi(val({"prefire"}, {"wait"}, 80), 0, 3000);
     int gap = clampi(val({"prefire"}, {"gap"}, 60), 0, 1000);
     const int hold = 30;
     uint64_t t = nowMs;
@@ -691,7 +729,7 @@ struct Engine::Impl {
     if (!isOn({"retake"}) || retakeActive) return;
     int fire = keyOf(18), wall = keyOf(5), place = keyOf(9);
     if (fire == 0 || wall == 0 || place == 0) return;
-    int wait = clampi(val({"retake"}, {"wait"}, 150), 0, 3000);
+    int wait = clampi(val({"retake"}, {"wait"}, 120), 0, 3000);
     uint64_t t = nowMs;
     scheduleTap(t, fire, O_RETAKE, 30);
     t += 30 + (uint64_t)wait;
@@ -728,7 +766,7 @@ struct Engine::Impl {
 
   void pieceDown(int i) {
     if (!isOn({"instant"}) || !pieceAllowed(i)) return;
-    int wait = clampi(val({"instant"}, {pieceKeyName(i)}, 35), 0, 500);
+    int wait = clampi(val({"instant"}, {pieceKeyName(i)}, 1), 0, 500);
     piece[i].held = true;
     piece[i].state = 1;                    // waiting for the piece switch
     piece[i].at = nowMs + (uint64_t)wait;
@@ -763,7 +801,7 @@ struct Engine::Impl {
       return;
     }
     int mode = clampi(val({"instant"}, {"mode"}, 0), 0, 2);
-    int turbo = clampi(val({"instant"}, {"turbo"}, 120), 10, 2000);
+    int turbo = clampi(val({"instant"}, {"turbo"}, 40), 10, 2000);
     int pk = keyOf(9);
     for (int i = 0; i < 4; ++i) {
       PieceState& p = piece[i];
@@ -801,7 +839,7 @@ struct Engine::Impl {
   void startMantleTap() {
     int k = keyOf(21);
     if (k != 0) scheduleTap(nowMs, k, O_MANTLE, 30);
-    int gap = clampi(val({"mantle"}, {"interval"}, 110), 10, 3000);
+    int gap = clampi(val({"mantle"}, {"interval"}, 150), 10, 3000);
     mantleNext = nowMs + (uint64_t)gap;
   }
 
@@ -844,7 +882,7 @@ struct Engine::Impl {
       if (nowMs >= aaNext) {
         int k = keyOf(22);
         if (k != 0) scheduleTap(nowMs, k, O_ANTIAIM, 30);
-        int gap = clampi(val({"antiaim"}, {"interval"}, 80), 10, 3000);
+        int gap = clampi(val({"antiaim"}, {"interval"}, 150), 10, 3000);
         aaNext = nowMs + (uint64_t)gap;
       }
     } else {
@@ -861,9 +899,9 @@ struct Engine::Impl {
       qf.nextAt = qf.roundEnd;
       return;
     }
-    int equip = clampi(val({"quickfire"}, {"equip"}, 150), 0, 2000);
-    int shoot = clampi(val({"quickfire"}, {"shoot"}, 60), 10, 2000);
-    int pause = clampi(val({"quickfire"}, {"pause"}, 250), 0, 5000);
+    int equip = clampi(val({"quickfire"}, {"equip"}, 0), 0, 2000);
+    int shoot = clampi(val({"quickfire"}, {"shoot"}, 165), 10, 2000);
+    int pause = clampi(val({"quickfire"}, {"pause"}, 1505), 0, 5000);
     int click = clampi(val({"quickfire"}, {"click"}, 0), 0, 1);
     scheduleTap(now, pick, O_QUICKFIRE, 30);           // take out the pickaxe
     uint64_t f0 = now + (uint64_t)equip;
@@ -956,7 +994,7 @@ struct Engine::Impl {
       fh.roundEnd = now + 1;
       return;
     }
-    int wait = clampi(val({"fastheal"}, {"wait"}, 250), 0, 3000);
+    int wait = clampi(val({"fastheal"}, {"wait"}, 150), 0, 3000);
     int pause = clampi(val({"fastheal"}, {"pause"}, 250), 0, 5000);
     scheduleTap(now, slot, O_FASTHEAL, 30);            // select the heal slot
     uint64_t t = now + 30 + (uint64_t)wait;
@@ -1025,7 +1063,7 @@ struct Engine::Impl {
       return;
     }
     scheduleTap(nowMs, k, O_PICKUP, 30);
-    int gap = clampi(val({"pickup"}, {"interval"}, 90), 10, 3000);
+    int gap = clampi(val({"pickup"}, {"interval"}, 100), 10, 3000);
     puNext = nowMs + (uint64_t)gap;
   }
 
@@ -1066,7 +1104,7 @@ struct Engine::Impl {
   bool startComboCycle(uint64_t now) {
     if (!cfg || cfg->combo.empty()) return false;
     int speed = clampi(val({"combo"}, {"speed"}, 100), 25, 400);
-    int repeat = clampi(val({"combo"}, {"repeat"}, 200), 0, 10000);
+    int repeat = clampi(val({"combo"}, {"repeat"}, 100), 0, 10000);
     uint64_t last = 0;
     std::set<int> open;
     for (size_t i = 0; i < cfg->combo.size(); ++i) {
@@ -1095,13 +1133,13 @@ struct Engine::Impl {
     releaseOwner(O_COMBO);
     combo.active = false;
     combo.stop = false;
-    if (val({"combo"}, {"hold"}, 0) == 1) combo.on = false;
+    if (val({"combo"}, {"hold"}, 2) == 1) combo.on = false;
   }
 
   void onComboDown() {
     if (!isOn({"combo"})) return;
     if (!cfg || cfg->combo.empty()) return;   // an empty combo does nothing
-    int hold = clampi(val({"combo"}, {"hold"}, 0), 0, 2);
+    int hold = clampi(val({"combo"}, {"hold"}, 2), 0, 2);
     if (hold == 0) {
       combo.held = true;
       if (!combo.active) {
@@ -1137,7 +1175,7 @@ struct Engine::Impl {
 
   void onComboUp() {
     if (!isOn({"combo"})) return;
-    int hold = clampi(val({"combo"}, {"hold"}, 0), 0, 2);
+    int hold = clampi(val({"combo"}, {"hold"}, 2), 0, 2);
     if (hold == 0) {
       combo.held = false;
       // Letting go of the key releases every recorded key at once.
@@ -1152,7 +1190,7 @@ struct Engine::Impl {
       return;
     }
     if (nowMs < combo.cycleEnd) return;
-    int hold = clampi(val({"combo"}, {"hold"}, 0), 0, 2);
+    int hold = clampi(val({"combo"}, {"hold"}, 2), 0, 2);
     bool more = false;
     if (!combo.stop) {
       if (hold == 0) more = combo.held;
@@ -1180,7 +1218,7 @@ struct Engine::Impl {
       int k = keyOf(22);
       if (k != 0) {
         int n = clampi(val({"crouchpeek"}, {"count"}, 2), 1, 12);
-        int gap = clampi(val({"crouchpeek"}, {"interval"}, 90), 10, 2000);
+        int gap = clampi(val({"crouchpeek"}, {"interval"}, 150), 10, 2000);
         for (int i = 0; i < n; ++i) scheduleTap(nowMs + (uint64_t)(i * gap), k, O_CROUCHPEEK, 30);
         uint64_t end = nowMs + (uint64_t)((n - 1) * gap) + 30;
         if (end > crouchPeekEnd) crouchPeekEnd = end;
@@ -1457,7 +1495,7 @@ struct Engine::Impl {
     if (ak == 0 || !aimHeld) return;
     int where = clampi(val({"dynamic"}, {"where"}, 0), 0, 1);
     if (where == 0 && !platform::CursorHidden()) return;
-    int strength = clampi(val({"dynamic"}, {"strength"}, 100), 0, 200);
+    int strength = clampi(val({"dynamic"}, {"strength"}, 80), 0, 200);
     if (strength <= 0) return;
     int mult = clampi(val({"dynamic"}, {"multiplier"}, 100), 0, 400);
     int vert = clampi(val({"dynamic"}, {"vertical"}, 100), 0, 400);

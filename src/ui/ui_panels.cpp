@@ -379,7 +379,7 @@ void DrawTuningPanel(app::Store& store, app::Engine& engine, UiState& st, double
   if (ImGui::Combo("Display limit (V-Sync)", &store.engine.displayLimit, app::kTuningLimit, 9)) changed = true;
   Tooltip("Set this if V-Sync or a frame limiter holds your game back.");
 
-  if (store.engine.tuneFor < 0 || store.engine.tuneFor > 2) store.engine.tuneFor = 1;
+  if (store.engine.tuneFor < 0 || store.engine.tuneFor > 2) store.engine.tuneFor = 2;
   if (ImGui::Combo("Tune for", &store.engine.tuneFor, app::kTuneFor, 3)) changed = true;
   Tooltip("Speed plans for your best frame rate and ping, Reliability for your worst, Balance for the middle.");
 

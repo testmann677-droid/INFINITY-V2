@@ -14,8 +14,10 @@ const wchar_t* WideKeyName(int code);
 std::string KeyDisplayName(int code);
 int ParseKeyName(const std::wstring& text);
 
-// ---- 31 action binds (default keys from the exe's bind table) ----
-struct BindDef { int id; const wchar_t* label; const char* action; int defaultKey; };
+// ---- 31 action binds (labels, names and default keys from the exe's static bind table) ----
+// `output` is the exe's static-table high-dword flag (0x100000000): true on game-key
+// output rows (ids 1, 2, 3, 9, 10, 18, 19, 20, 21, 22, 23); false on triggers.
+struct BindDef { int id; const wchar_t* label; const char* action; int defaultKey; bool output; };
 extern const BindDef kBinds[];
 extern const int kBindCount;
 

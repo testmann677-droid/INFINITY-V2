@@ -197,6 +197,57 @@ void keySuite() {
 
 // ------------------------------------------------------------------ suite 3: engine
 void engineSuite() {
+  // --- default engine configuration matches the exe initializer
+  {
+    EngineConfig cfg;
+    cfg.setDefaults();
+    int onCount = 0;
+    for (const auto& kv : cfg.on) {
+      if (kv.second) ++onCount;
+    }
+    check(onCount == 1 && cfg.featureOn("drag"), "default config has only Drag edit on");
+    check(cfg.value("drag", "delay", -1) == 15, "drag delay default 15");
+    check(cfg.value("drag", "minHold", -1) == 1, "drag shortest click default 1");
+    check(cfg.value("drag", "extraHold", -1) == 0, "drag extra hold default 0");
+    check(cfg.value("drag", "look", -1) == 0, "drag look key use default Hold to look");
+    check(cfg.fps[0] == 60 && cfg.fps[1] == 144, "tuning fps default 60..144");
+    check(cfg.ping[0] == 0 && cfg.ping[1] == 0, "tuning ping default 0..0");
+    check(cfg.displayLimit == 0, "tuning display limit default 0");
+    check(cfg.tuneFor == 2, "tune for default Reliability (2)");
+    check(!cfg.tuningOn, "automatic tuning starts off");
+    check(cfg.value("instant", "mode", -1) == 0, "instant build default While held");
+    check(cfg.value("double", "interval", -1) == 100, "double edit interval default 100");
+    check(cfg.value("pickup", "interval", -1) == 100, "pickup interval default 100");
+    check(cfg.value("quickfire", "hold", -1) == 0 && cfg.value("quickfire", "equip", -1) == 0 &&
+              cfg.value("quickfire", "shoot", -1) == 165 && cfg.value("quickfire", "pause", -1) == 1505,
+          "quickfire defaults While held / 0 / 165 / 1505");
+    check(cfg.value("prefire", "shots", -1) == 1 && cfg.value("prefire", "wait", -1) == 80,
+          "prefire defaults 1 shot / 80 ms");
+    check(cfg.value("retake", "count", -1) == 1 && cfg.value("retake", "wait", -1) == 120,
+          "retake defaults 1 shot / 120 ms");
+    check(cfg.value("combo", "hold", -1) == 2, "own combo default Just once (2)");
+    check(cfg.value("combo", "speed", -1) == 100, "own combo speed default 100");
+    check(cfg.value("dynamic", "strength", -1) == 80, "dynamic strength default 80");
+    const int single = FindFeature("single");
+    check(single >= 0 && kFeatures[single].settingCount == 0 && kFeatures[single].bindId == 27,
+          "single edit has no settings and trigger bind 27");
+    check(cfg.keys[0] == 0x2e && cfg.keys[4] == 0x42, "default bind keys come from kBinds");
+
+    Engine e;
+    e.attach(&cfg);
+    e.simReset();
+    e.setRunning(true);
+    // With the 15 ms default wait, 10 ms is too early and 20 ms is enough to select.
+    e.simKey(0x2e, true, U(1000));
+    e.simTick(U(1010));
+    auto early = e.takeSent();
+    check(!contains(early, 0x18, true), "drag default timing waits 15 ms");
+    e.simTick(U(1020));
+    auto sel = e.takeSent();
+    check(contains(sel, 0x18, true), "drag default timing selects at 20 ms");
+    e.simKey(0x2e, false, U(1030));
+  }
+
   // --- start / stop toggle (bind 4, F8)
   {
     EngineConfig cfg;
@@ -416,6 +467,25 @@ void featureSuite() {
   check(kScaleValues[2] == 100 && std::strcmp(kScaleLabels[2], "100%") == 0, "scale list default");
   check(std::strcmp(kInstantModes[0], "While held") == 0 && std::strcmp(kInstantModes[1], "Just once") == 0,
         "instant build modes");
+  check(static_cast<int>(sizeof(kMenuCommands) / sizeof(kMenuCommands[0])) == 10,
+        "main menu has 10 commands");
+  check(std::strcmp(kMenuCommands[0][0], "Start or stop macros") == 0 &&
+            std::strcmp(kMenuCommands[9][0], "Move visuals on screen") == 0,
+        "main menu command order matches the exe");
+  check(static_cast<int>(sizeof(kLookUse) / sizeof(kLookUse[0])) == 2, "look key use has 2 choices");
+  const int dragIdx = FindFeature("drag");
+  bool lookOk = false;
+  if (dragIdx >= 0) {
+    const FeatureDef& df = kFeatures[dragIdx];
+    for (int s = 0; s < df.settingCount; ++s) {
+      if (std::strcmp(df.settings[s].key, "look") == 0) {
+        lookOk = df.settings[s].type == SetType::Choice && df.settings[s].choiceCount == 2 &&
+                 df.settings[s].choices == kLookUse && df.settings[s].def == 0 &&
+                 df.settings[s].maxv == 1;
+      }
+    }
+  }
+  check(lookOk, "drag look setting matches kLookUse");
 }
 
 // ------------------------------------------------------------------ suite 5: tutorial / time
