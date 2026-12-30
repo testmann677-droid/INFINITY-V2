@@ -288,6 +288,7 @@ void engineSuite() {
   {
     EngineConfig cfg;
     cfg.setDefaults();
+    cfg.on["drag"] = false;                   // drag owns the Edit key; single inherits it when drag is off
     cfg.on["single"] = true;
     Engine e;
     e.attach(&cfg);
