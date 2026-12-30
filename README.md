@@ -23,9 +23,9 @@ All of this was extracted from `Infinity.exe` itself:
 | Item | In the repo | Source in the exe |
 |---|---|---|
 | Inter Regular + Medium fonts (4.001) | `src/assets/fonts/Inter-*.ttf` | `RCDATA` 101 / 102; embedded at build time with the same IDs (byte-exact) |
-| App icon (9 sizes, 16-256 px; 256 is PNG) | `src/assets/app.ico`, `src/assets/app_icon.png` | `RT_GROUP_ICON` 1 + `RT_ICON` 1..9 (byte-exact) |
+| App icon (9 sizes, 16-256 px; 256 is PNG) | `src/assets/app.ico`, `src/assets/app_icon.png` | `RT_GROUP_ICON` 1 + `RT_ICON` 1..9 (icon bitmaps byte-exact; `app.ico` is an ICO container rebuilt from them) |
 | Manifest, version info | `src/assets/app.manifest`, `src/app.rc.in` | `RT_MANIFEST` (asInvoker), `RT_VERSION` (Infinity 1.1.0.0). The manifest values are reproduced in the build; the embedded manifest is re-serialised by the linker, so it is not byte-identical |
-| Five HLSL shaders | `src/assets/shaders/{background,blur,blobs,glass_a,glass_b}.hlsl` | plain HLSL source strings in `.rdata` (byte-exact) |
+| Five HLSL shaders | `src/assets/shaders/{background,blur,blobs,glass_a,glass_b}.hlsl` | plain HLSL source strings in `.rdata` (byte-exact; `.gitattributes` disables line-ending conversion so the checkout stays exact) |
 | Key names, key parser | `src/app/data_keys.cpp` | wide key-name table (file 0x17a960), parse rules in `FUN_14001c900` |
 | 31 action binds and default keys | `src/app/data_keys.cpp` | bind table (file 0x1771e0), default initializer |
 | Pages, macro names, short/long descriptions, tooltips, options, palettes (exact colour values) | `src/app/data_features.cpp` | app strings and palette table in `.rdata` |
@@ -33,7 +33,7 @@ All of this was extracted from `Infinity.exe` itself:
 | Menu/tutorial text | `src/app/data_features.cpp` | menu commands (`kMenuCommands`) and tutorial strings/card order |
 | Tuning defaults | `src/app/config.cpp` | frame rate 60..144, ping 0..0, no display limit, "Tune for" = Reliability (third choice, 0-based index 2), tuning off |
 | UI and HUD defaults | `src/app/config.cpp` | accent, Graphite palette, blur on, menu key Insert, glass on, frost 45, effect None, effect level 60, speed 100, HUD style Liquid, Accent colour, Show Always, watermark name "Infinity" |
-| Config layout | `src/app/config.cpp` | `Macros.json` + `profiles/<Name>.json`, name rules, `.tmp`/`.bad` handling, legacy INI keys |
+| Config layout | `src/app/config.cpp` | `Macros.json` + `profiles/<Name>.json`, name rules, `.tmp`/`.bad` handling, legacy INI file detection |
 | Window class, title, single-instance mutex | `src/main.cpp` | `InfiniteMacro`, `Infinity`, `Local\MacrosImGui` |
 | CLI: `--selftest` | `src/main.cpp`, `src/selftest.cpp` | trigger `--selftest` and PASS/FAIL output format |
 | Macro logic | `src/app/engine.cpp` | rebuild of the `input` / `Engine` / `timeline` behaviour |
@@ -47,9 +47,9 @@ feature data validation, tutorial and time-key data) and prints `PASS` or `%d ch
 The build fails if it does not print `PASS`.
 
 Build dependencies (libraries, not app code): Dear ImGui **1.93.2 WIP (19313)**, pinned to commit
-`34e18a4b854a19f7fe8bb4e1185d3e332ab0950f`, and nlohmann/json **3.12.0** (single header) - the same
-versions the original exe was compiled with (its version string and RTTI names were read from the
-exe). Windows SDK + MSVC are used to compile.
+`34e18a4b854a19f7fe8bb4e1185d3e332ab0950f`, and nlohmann/json **3.12.0** (single header, SHA-256
+pinned in CMake) - the same versions the original exe was compiled with (its version string and
+RTTI names were read from the exe). Windows SDK + MSVC are used to compile.
 
 ## Build on GitHub Actions
 
@@ -88,7 +88,11 @@ cmake --build build --parallel
   the rebuild does not have. The rebuild ignores unknown ids when loading a profile, so a profile
   saved by the original will not enable those features here. Some setting keys also differ from
   the exe's JSON keys (for example `extraHold` vs `release`, `shots`/`wait` vs `count`/`delay`),
-  so original profiles do not round-trip exactly.
+  so original profiles do not round-trip exactly. The JSON layout also differs: the rebuild
+  writes feature settings under `vals` (exe: `settings`), stores choice values 0-based (exe:
+  1-based), stores some multi-choice settings as bitmasks (exe: boolean fields), writes keys as
+  numbers (exe: key-name strings), uses `tuneFor` (exe: `for`), stores `displayLimit` as an index
+  (exe: Hz) and `palette` (exe: `tone`). A profile saved by one app loads only partly in the other.
 - **Look key choices:** the exe has three "Look key use" choices (Hold to look, Press on/off,
   Hold to select); the rebuild has only two ("Hold to look", "Hold to select"). "Press on/off" is
   missing.
