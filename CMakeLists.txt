@@ -73,6 +73,8 @@ target_compile_definitions(Infinity PRIVATE
 
 if(MSVC)
   target_compile_options(Infinity PRIVATE /utf-8 /W3)
+  # Embed the manifest extracted from the original exe (linker merges it into resource 1).
+  target_link_options(Infinity PRIVATE "/MANIFESTINPUT:\"${CMAKE_CURRENT_SOURCE_DIR}/src/assets/app.manifest\"")
 endif()
 
 target_link_libraries(Infinity PRIVATE

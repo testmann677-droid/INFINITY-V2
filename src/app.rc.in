@@ -2,7 +2,6 @@
 #include <winver.h>
 
 IDI_APP_ICON ICON "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/app.ico"
-1 24 "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/app.manifest"
 
 IDR_FONT_REGULAR RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/fonts/Inter-Regular.ttf"
 IDR_FONT_MEDIUM RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/fonts/Inter-Medium.ttf"
