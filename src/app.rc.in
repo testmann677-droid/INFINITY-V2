@@ -1,0 +1,41 @@
+#include "resource.h"
+#include <winver.h>
+
+IDI_APP_ICON ICON "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/app.ico"
+1 24 "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/app.manifest"
+
+IDR_FONT_REGULAR RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/fonts/Inter-Regular.ttf"
+IDR_FONT_MEDIUM RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/fonts/Inter-Medium.ttf"
+
+IDR_SHADER_BLUR RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/shaders/blur.hlsl"
+IDR_SHADER_BLOBS RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/shaders/blobs.hlsl"
+IDR_SHADER_GLASS_A RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/shaders/glass_a.hlsl"
+IDR_SHADER_GLASS_B RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/shaders/glass_b.hlsl"
+IDR_SHADER_BACKGROUND RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/src/assets/shaders/background.hlsl"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,1,0,0
+ PRODUCTVERSION 1,1,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription", "Infinity"
+            VALUE "FileVersion", "1.1"
+            VALUE "InternalName", "Infinity"
+            VALUE "OriginalFilename", "Infinity.exe"
+            VALUE "ProductName", "Infinity"
+            VALUE "ProductVersion", "1.1"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

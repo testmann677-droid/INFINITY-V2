@@ -1,0 +1,76 @@
+cmake_minimum_required(VERSION 3.24)
+project(Infinity VERSION 1.1.0.0 LANGUAGES CXX RC)
+
+if(NOT WIN32)
+  message(FATAL_ERROR "Infinity is a Windows application.")
+endif()
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+include(FetchContent)
+
+# Dear ImGui 1.93.2 WIP (19313) - the same version string the original exe reports.
+FetchContent_Declare(
+  imgui
+  GIT_REPOSITORY https://github.com/ocornut/imgui.git
+  GIT_TAG febef42a605a414bb022a0b70bd0e31617d761b2
+)
+# nlohmann/json 3.12.0 - the version the original exe was compiled with.
+FetchContent_Declare(
+  json
+  URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+)
+FetchContent_MakeAvailable(imgui json)
+
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/src/app.rc.in ${CMAKE_CURRENT_BINARY_DIR}/app.rc @ONLY)
+
+set(IMGUI_DIR ${imgui_SOURCE_DIR})
+
+add_executable(Infinity WIN32
+  src/main.cpp
+  src/app/data_keys.cpp
+  src/app/data_features.cpp
+  src/app/config.cpp
+  src/app/engine.cpp
+  src/platform/platform.cpp
+  src/ui/ui_core.cpp
+  src/ui/ui_features.cpp
+  src/ui/ui_panels.cpp
+  src/ui/ui_extra.cpp
+  src/ui/ui_overlay.cpp
+  src/selftest.cpp
+  ${CMAKE_CURRENT_BINARY_DIR}/app.rc
+  ${IMGUI_DIR}/imgui.cpp
+  ${IMGUI_DIR}/imgui_draw.cpp
+  ${IMGUI_DIR}/imgui_tables.cpp
+  ${IMGUI_DIR}/imgui_widgets.cpp
+  ${IMGUI_DIR}/backends/imgui_impl_win32.cpp
+  ${IMGUI_DIR}/backends/imgui_impl_dx11.cpp
+)
+
+target_include_directories(Infinity PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/src
+  ${IMGUI_DIR}
+  ${IMGUI_DIR}/backends
+)
+
+target_compile_definitions(Infinity PRIVATE
+  UNICODE
+  _UNICODE
+  NOMINMAX
+  WIN32_LEAN_AND_MEAN
+  _CRT_SECURE_NO_WARNINGS
+)
+
+if(MSVC)
+  target_compile_options(Infinity PRIVATE /utf-8 /W3)
+endif()
+
+target_link_libraries(Infinity PRIVATE
+  nlohmann_json::nlohmann_json
+  d3d11 dxgi dcomp d3dcompiler dwmapi imm32
+  user32 gdi32 shell32 crypt32 winhttp advapi32 winmm ole32
+)
