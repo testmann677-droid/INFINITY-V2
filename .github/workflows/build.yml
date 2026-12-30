@@ -1,0 +1,91 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Import source drop
+        shell: pwsh
+        run: |
+          $url = ""
+          if (Test-Path source_url.txt) { $url = (Get-Content source_url.txt -Raw).Trim() }
+          if ($url) {
+            $zip = Join-Path $env:RUNNER_TEMP "src.zip"
+            Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+            $dir = Join-Path $env:RUNNER_TEMP "src"
+            if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
+            Expand-Archive -Path $zip -DestinationPath $dir -Force
+            Get-ChildItem -Path $dir -Force | Where-Object { $_.Name -ne '.github' -and $_.Name -ne 'source_url.txt' } | ForEach-Object {
+              Copy-Item -Path $_.FullName -Destination $PWD -Recurse -Force
+            }
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git diff --cached --quiet
+            if ($LASTEXITCODE -ne 0) {
+              git commit -m "Import INFINITY-V2 source (exe-only rebuild)"
+              git push origin "HEAD:main"
+            }
+          }
+
+      - name: Configure (MSVC Release)
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Self test
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "build\Release\Infinity.exe" -ArgumentList "--selftest" -NoNewWindow -Wait -PassThru -RedirectStandardOutput "selftest.log" -RedirectStandardError "selftest.err"
+          if (Test-Path selftest.log) { Get-Content selftest.log }
+          if (Test-Path selftest.err) { Get-Content selftest.err }
+          if ($p.ExitCode -ne 0) { Write-Error "selftest failed with exit code $($p.ExitCode)"; exit 1 }
+          if (-not (Select-String -Path selftest.log -Pattern '^PASS$' -Quiet)) { Write-Error "selftest did not print PASS"; exit 1 }
+
+      - name: Hash
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash build\Release\Infinity.exe -Algorithm SHA256).Hash.ToLower()
+          "SHA256=$h" | Tee-Object -FilePath hash.txt
+          Add-Content -Path hash.txt -Value "bytes=$((Get-Item build\Release\Infinity.exe).Length)"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Infinity-windows-x64
+          path: |
+            build/Release/Infinity.exe
+            selftest.log
+            hash.txt
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $hash = (Get-FileHash build\Release\Infinity.exe -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item build\Release\Infinity.exe).Length
+          $notes = Get-Content RELEASE_NOTES.md -Raw
+          $notes += "`nBuild: commit ${{ github.sha }}, Windows x64, MSVC Release, built on GitHub Actions.`nAsset: Infinity.exe ($size bytes, SHA-256 $hash).`n"
+          Set-Content -Path release_body.md -Value $notes -Encoding utf8
+          gh release view v1.1.0 *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create v1.1.0 --title "Infinity 1.1 - rebuilt from the exe" --notes-file release_body.md --target "${{ github.sha }}"
+          } else {
+            gh release edit v1.1.0 --notes-file release_body.md
+          }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh release upload v1.1.0 build/Release/Infinity.exe --clobber
+          if ($LASTEXITCODE -ne 0) { exit 1 }
