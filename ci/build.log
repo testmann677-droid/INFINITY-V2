@@ -1,14 +1,14 @@
 [1/20] Building CXX object CMakeFiles\Infinity.dir\src\app\data_features.cpp.obj
 [2/20] Building CXX object CMakeFiles\Infinity.dir\src\app\data_keys.cpp.obj
-[3/20] Building CXX object CMakeFiles\Infinity.dir\src\platform\platform.cpp.obj
-[4/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_core.cpp.obj
-[5/20] Building CXX object CMakeFiles\Infinity.dir\src\app\engine.cpp.obj
-[6/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_features.cpp.obj
-[7/20] Building CXX object CMakeFiles\Infinity.dir\src\main.cpp.obj
-[8/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_panels.cpp.obj
-[9/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_extra.cpp.obj
-[10/20] Building RC object CMakeFiles\Infinity.dir\app.rc.res
-[11/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_overlay.cpp.obj
+[3/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_core.cpp.obj
+[4/20] Building CXX object CMakeFiles\Infinity.dir\src\platform\platform.cpp.obj
+[5/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_features.cpp.obj
+[6/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_panels.cpp.obj
+[7/20] Building CXX object CMakeFiles\Infinity.dir\src\app\engine.cpp.obj
+[8/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_extra.cpp.obj
+[9/20] Building CXX object CMakeFiles\Infinity.dir\src\main.cpp.obj
+[10/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_overlay.cpp.obj
+[11/20] Building RC object CMakeFiles\Infinity.dir\app.rc.res
 [12/20] Building CXX object CMakeFiles\Infinity.dir\_deps\imgui-src\imgui_tables.cpp.obj
 [13/20] Building CXX object CMakeFiles\Infinity.dir\_deps\imgui-src\imgui_draw.cpp.obj
 [14/20] Building CXX object CMakeFiles\Infinity.dir\_deps\imgui-src\backends\imgui_impl_win32.cpp.obj
@@ -18,11 +18,3 @@
 [18/20] Building CXX object CMakeFiles\Infinity.dir\src\app\config.cpp.obj
 [19/20] Building CXX object CMakeFiles\Infinity.dir\_deps\imgui-src\imgui.cpp.obj
 [20/20] Linking CXX executable Infinity.exe
-FAILED: [code=4294967295] Infinity.exe 
-C:\Windows\system32\cmd.exe /C "cd . && "C:\Program Files\CMake\bin\cmake.exe" -E vs_link_exe --msvc-ver=1952 --intdir=CMakeFiles\Infinity.dir --rc="C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\rc.exe" --mt="C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\mt.exe" --manifests  -- "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.52.37025\bin\Hostx64\x64\link.exe" /nologo CMakeFiles\Infinity.dir\src\main.cpp.obj CMakeFiles\Infinity.dir\src\app\data_keys.cpp.obj CMakeFiles\Infinity.dir\src\app\data_features.cpp.obj CMakeFiles\Infinity.dir\src\app\config.cpp.obj CMakeFiles\Infinity.dir\src\app\engine.cpp.obj CMakeFiles\Infinity.dir\src\platform\platform.cpp.obj CMakeFiles\Infinity.dir\src\ui\ui_core.cpp.obj CMakeFiles\Infinity.dir\src\ui\ui_features.cpp.obj CMakeFiles\Infinity.dir\src\ui\ui_panels.cpp.obj CMakeFiles\Infinity.dir\src\ui\ui_extra.cpp.obj CMakeFiles\Infinity.dir\src\ui\ui_overlay.cpp.obj CMakeFiles\Infinity.dir\src\selftest.cpp.obj CMakeFiles\Infinity.dir\app.rc.res CMakeFiles\Infinity.dir\_deps\imgui-src\imgui.cpp.obj CMakeFiles\Infinity.dir\_deps\imgui-src\imgui_draw.cpp.obj CMakeFiles\Infinity.dir\_deps\imgui-src\imgui_tables.cpp.obj CMakeFiles\Infinity.dir\_deps\imgui-src\imgui_widgets.cpp.obj CMakeFiles\Infinity.dir\_deps\imgui-src\backends\imgui_impl_win32.cpp.obj CMakeFiles\Infinity.dir\_deps\imgui-src\backends\imgui_impl_dx11.cpp.obj  /out:Infinity.exe /implib:Infinity.lib /pdb:Infinity.pdb /version:0.0 /machine:x64 /INCREMENTAL:NO /subsystem:windows  d3d11.lib  dxgi.lib  dcomp.lib  d3dcompiler.lib  dwmapi.lib  imm32.lib  user32.lib  gdi32.lib  shell32.lib  crypt32.lib  winhttp.lib  advapi32.lib  winmm.lib  ole32.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib && cd ."
-LINK: command "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.52.37025\bin\Hostx64\x64\link.exe /nologo CMakeFiles\Infinity.dir\src\main.cpp.obj CMakeFiles\Infinity.dir\src\app\data_keys.cpp.obj CMakeFiles\Infinity.dir\src\app\data_features.cpp.obj CMakeFiles\Infinity.dir\src\app\config.cpp.obj CMakeFiles\Infinity.dir\src\app\engine.cpp.obj CMakeFiles\Infinity.dir\src\platform\platform.cpp.obj CMakeFiles\Infinity.dir\src\ui\ui_core.cpp.obj CMakeFiles\Infinity.dir\src\ui\ui_features.cpp.obj CMakeFiles\Infinity.dir\src\ui\ui_panels.cpp.obj CMakeFiles\Infinity.dir\src\ui\ui_extra.cpp.obj CMakeFiles\Infinity.dir\src\ui\ui_overlay.cpp.obj CMakeFiles\Infinity.dir\src\selftest.cpp.obj CMakeFiles\Infinity.dir\app.rc.res CMakeFiles\Infinity.dir\_deps\imgui-src\imgui.cpp.obj CMakeFiles\Infinity.dir\_deps\imgui-src\imgui_draw.cpp.obj CMakeFiles\Infinity.dir\_deps\imgui-src\imgui_tables.cpp.obj CMakeFiles\Infinity.dir\_deps\imgui-src\imgui_widgets.cpp.obj CMakeFiles\Infinity.dir\_deps\imgui-src\backends\imgui_impl_win32.cpp.obj CMakeFiles\Infinity.dir\_deps\imgui-src\backends\imgui_impl_dx11.cpp.obj /out:Infinity.exe /implib:Infinity.lib /pdb:Infinity.pdb /version:0.0 /machine:x64 /INCREMENTAL:NO /subsystem:windows d3d11.lib dxgi.lib dcomp.lib d3dcompiler.lib dwmapi.lib imm32.lib user32.lib gdi32.lib shell32.lib crypt32.lib winhttp.lib advapi32.lib winmm.lib ole32.lib kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib /MANIFEST:EMBED,ID=1" failed (exit code 1123) with the following output:
-CVTRES : fatal error CVT1100: duplicate resource.  type:MANIFEST, name:1, language:0x0409
-
-LINK : fatal error LNK1123: failure during conversion to COFF: file invalid or corrupt
-
-ninja: build stopped: subcommand failed.
