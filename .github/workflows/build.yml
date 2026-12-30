@@ -40,10 +40,16 @@ jobs:
           }
 
       - name: Configure (MSVC Release)
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 2>&1 | Tee-Object -FilePath configure.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build
-        run: cmake --build build --config Release --parallel
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Self test
         shell: pwsh
@@ -89,3 +95,20 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           gh release upload v1.1.0 build/Release/Infinity.exe --clobber
           if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Keep CI logs in repo
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ci | Out-Null
+          foreach ($f in @("configure.log","build.log","selftest.log","selftest.err","hash.txt")) {
+            if (Test-Path $f) { Copy-Item $f "ci/$f" -Force }
+          }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ci
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "Update CI logs"
+            git push origin "HEAD:main"
+          }
