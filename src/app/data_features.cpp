@@ -54,132 +54,166 @@ const char* const kQuickFireModes[2] = {"Stays held", "Clicks again"};
 const char* const kDynamicWhere[2] = {"In games", "Everywhere"};
 const char* const kEditExtras[4] = {"Reset tiles first", "Equip pickaxe", "Shoot after", "Sprint after"};
 
-// Local option lists for settings whose exe strings are worded differently.
-static const char* const kAssistViewChoices[2] = {"Show what it sees", "Skip my character"};
-static const char* const kDynamicOptionChoices[5] = {
-    "None", "By speed too", "Same both ways", "Overall speed", "Hand tilt",
-};
+// Engine-compatibility "hold" choice lists (0-based; the exe stores choices 1-based in memory).
+static const char* const kHoldChoices[2] = {"While held", "Press on/off"};
+static const char* const kComboModeChoices[3] = {"While held", "Press on/off", "Just once"};
+
+// NOTE on setting keys: the rebuild engine (engine.cpp) reads the existing keys below, so they
+// are kept for compatibility. Where the exe persists a different JSON key it is noted in the
+// comment above the setting (e.g. drag "extraHold" = exe "release", prefire "shots"/"wait" =
+// exe "count"/"delay", sprint/mantle/crouchpeek/antiaim/weaponpull/fastheal/pickup/combo
+// "wait"/"interval"/"after"/"repeat" = exe "delay", combo "hold" = exe "mode").
+// Defaults, ranges and steps below come from analysis/dossiers/defaults.md; choice values are
+// 0-based here (exe defaults are stored 1-based, so the exe default is converted by -1).
 
 // ---------------------------------------------------------------------------
 // Feature settings
 // ---------------------------------------------------------------------------
 static const SettingDef kDragSettings[] = {
-    {"delay", "Wait before click", "Time for the edit to open before tiles are selected. Raise it if the first tile is missed.", SetType::IntSlider, 35, 5, 200, 5, nullptr, 0, -1},
-    {"minHold", "Shortest click", "Keeps a very quick edit held long enough for the game to notice.", SetType::IntSlider, 30, 5, 200, 5, nullptr, 0, -1},
-    {"extraHold", "Extra hold at end", "Keeps selecting a little longer after you let go.", SetType::IntSlider, 25, 0, 150, 5, nullptr, 0, -1},
-};
-
-static const SettingDef kSingleSettings[] = {
-    {"delay", "Wait before click", "Time for the edit to open before tiles are selected. Raise it if the first tile is missed.", SetType::IntSlider, 35, 5, 200, 5, nullptr, 0, -1},
-    {"minHold", "Shortest click", "Keeps a very quick edit held long enough for the game to notice.", SetType::IntSlider, 30, 5, 200, 5, nullptr, 0, -1},
-    {"wait", "Wait after click", "Time between the tile and the confirm. Raise it if edits do not confirm.", SetType::IntSlider, 55, 10, 300, 5, nullptr, 0, -1},
+    // Exe defaults: delay 15, minHold 1, extra hold (exe key "release") 0.
+    {"delay", "Wait before click", "Time for the edit to open before tiles are selected. Raise it if the first tile is missed.", SetType::IntSlider, 15, 0, 50, 1, nullptr, 0, -1},
+    {"minHold", "Shortest click", "Keeps a very quick edit held long enough for the game to notice.", SetType::IntSlider, 1, 0, 50, 1, nullptr, 0, -1},
+    {"extraHold", "Extra hold at end", "Keeps selecting a little longer after you let go.", SetType::IntSlider, 0, 0, 50, 1, nullptr, 0, -1},
+    // Exe "Look key use" choice (1-based default 1 = Hold to look). kLookUse has 2 entries (header).
+    {"look", "Look key use", "Hold to look: no selecting while it is down. Press on/off: one press to look, one to go on. Hold to select: every edit opens without selecting, until you hold the key.", SetType::Choice, 0, 0, 1, 1, kLookUse, 2, -1},
 };
 
 static const SettingDef kDoubleSettings[] = {
-    {"interval", "Time between edits", "Pause between one edit and the next. The game may refuse edits that come too fast.", SetType::IntSlider, 180, 40, 1000, 10, nullptr, 0, -1},
-    {"delay", "Wait before click", "Time for the edit to open before tiles are selected. Raise it if the first tile is missed.", SetType::IntSlider, 35, 5, 200, 5, nullptr, 0, -1},
-    {"minHold", "Shortest click", "Keeps a very quick edit held long enough for the game to notice.", SetType::IntSlider, 30, 5, 200, 5, nullptr, 0, -1},
-    {"extraHold", "Extra hold at end", "Keeps selecting a little longer after you let go.", SetType::IntSlider, 25, 0, 150, 5, nullptr, 0, -1},
+    // Exe exposes only "interval" (100 ms, 20..150). "hold" is read by the rebuild engine.
+    {"interval", "Time between edits", "Pause between one edit and the next. The game may refuse edits that come too fast.", SetType::IntSlider, 100, 20, 150, 1, nullptr, 0, -1},
+    {"hold", "Runs", "Hold the key to repeat, or press once to start and again to stop.", SetType::Choice, 0, 0, 1, 1, kHoldChoices, 2, -1},
 };
 
 static const SettingDef kSimpleSettings[] = {
-    {"interval", "Time between presses", "Pause between two presses of the edit key.", SetType::IntSlider, 120, 20, 1000, 10, nullptr, 0, -1},
+    // Exe exposes only "interval" (100 ms, 50..150). "hold" is read by the rebuild engine.
+    {"interval", "Time between presses", "Pause between two presses of the edit key.", SetType::IntSlider, 100, 50, 150, 1, nullptr, 0, -1},
+    {"hold", "Runs", "Hold the key to repeat, or press once to start and again to stop.", SetType::Choice, 0, 0, 1, 1, kHoldChoices, 2, -1},
 };
 
 static const SettingDef kQuickResetSettings[] = {
-    {"wait", "Wait between presses", "Raise it if the piece stays edited. Lower is faster.", SetType::IntSlider, 120, 20, 1000, 10, nullptr, 0, -1},
+    // Exe: "delay" = Wait between presses, 20 ms (0..50). Min hold / confirm wait are hidden.
+    {"delay", "Wait between presses", "Raise it if the piece stays edited. Lower is faster.", SetType::IntSlider, 20, 0, 50, 1, nullptr, 0, -1},
+    // Bit mask: 1 Reset tiles first, 2 Equip pickaxe, 4 Shoot after, 8 Sprint after.
+    {"extras", "Extras", "What else happens around this edit: 1 Reset tiles first, 2 Equip pickaxe, 4 Shoot after, 8 Sprint after.", SetType::IntSlider, 0, 0, 15, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kAssistSettings[] = {
-    {"boost", "Less hand movement", "How much faster you move on the way to a tile. 0 % changes nothing.", SetType::IntSlider, 50, 0, 100, 5, nullptr, 0, -1},
-    {"brake", "Slow down on tiles", "How much slower you get at the middle of a tile, once your hand is slowing down. Sweeping on is not held back.", SetType::IntSlider, 35, 0, 100, 5, nullptr, 0, -1},
-    {"reach", "Reach", "Tiles further from your crosshair than this are left alone.", SetType::IntSlider, 120, 10, 500, 5, nullptr, 0, -1},
-    {"trust", "Trust last build", "How long the last piece you built, or edited again, counts as the one you edit now. After that any piece is possible.", SetType::IntSlider, 2500, 0, 10000, 100, nullptr, 0, -1},
-    {"screenDelay", "Screen delay", "Time from moving your mouse to seeing it on the screen. Change it if the outlines trail behind or run ahead while you turn.", SetType::IntSlider, 8, 0, 60, 1, nullptr, 0, -1},
-    {"colour", "Tile colour", "The colour of tiles you have not selected. Change it if you use a colourblind mode. Only the tint counts, not how bright it is.", SetType::IntSlider, 0, 0, 360, 1, nullptr, 0, -1},
-    {"view", "Options", "Show what it sees: outlines the tiles it found. Skip my character: ignores the spot where your character stands, which helps with blue skins.", SetType::Choice, 0, 0, 1, 1, kAssistViewChoices, 2, -1},
+    {"boost", "Less hand movement", "How much faster you move on the way to a tile. 0 % changes nothing.", SetType::IntSlider, 35, 0, 80, 5, nullptr, 0, -1},
+    {"brake", "Slow down on tiles", "How much slower you get at the middle of a tile, once your hand is slowing down. Sweeping on is not held back.", SetType::IntSlider, 40, 0, 70, 5, nullptr, 0, -1},
+    {"reach", "Reach", "Tiles further from your crosshair than this are left alone.", SetType::IntSlider, 600, 150, 900, 25, nullptr, 0, -1},
+    {"trust", "Trust last build", "How long the last piece you built, or edited again, counts as the one you edit now. After that any piece is possible.", SetType::IntSlider, 1500, 0, 5000, 1, nullptr, 0, -1},
+    {"screenDelay", "Screen delay", "Time from moving your mouse to seeing it on the screen. Change it if the outlines trail behind or run ahead while you turn.", SetType::IntSlider, 12, 0, 40, 1, nullptr, 0, -1},
+    // Exe colour is a float3 (0.08, 0.6, 0.95); SettingDef has no colour type, so this stays a
+    // hue slider nudged to the exe's blue default (~205 degrees).
+    {"colour", "Tile colour", "The colour of tiles you have not selected. Change it if you use a colourblind mode. Only the tint counts, not how bright it is.", SetType::IntSlider, 205, 0, 360, 1, nullptr, 0, -1},
+    // Exe "view" is two independent toggles, both on by default (bit 1 Show what it sees, bit 2 Skip my character).
+    {"view", "Options", "Show what it sees: outlines the tiles it found. Skip my character: ignores the spot where your character stands, which helps with blue skins. Bit 1: Show what it sees, bit 2: Skip my character.", SetType::IntSlider, 3, 0, 3, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kInstantSettings[] = {
-    {"mode", "Placement", "While held: holds place as long as the piece key is down. Just once: one placement per press. Keep placing: presses place again and again.", SetType::Choice, 1, 0, 2, 1, kInstantModes, 3, -1},
-    {"turbo", "Time between builds", "Only for Keep placing: the pause between two placements.", SetType::IntSlider, 120, 20, 1000, 10, nullptr, 0, -1},
-    {"wall", "Wait before wall", "Time to switch to the wall before placing. Raise it if the wrong piece is placed.", SetType::IntSlider, 35, 0, 300, 5, nullptr, 0, -1},
-    {"stairs", "Wait before stairs", "Time to switch to the stairs before placing. Raise it if the wrong piece is placed.", SetType::IntSlider, 35, 0, 300, 5, nullptr, 0, -1},
-    {"floor", "Wait before floor", "Time to switch to the floor before placing. Raise it if the wrong piece is placed.", SetType::IntSlider, 35, 0, 300, 5, nullptr, 0, -1},
-    {"cone", "Wait before cone", "Time to switch to the cone before placing. Raise it if the wrong piece is placed.", SetType::IntSlider, 35, 0, 300, 5, nullptr, 0, -1},
-    {"pieces", "Pieces", "Which pieces place themselves. The others work as usual.", SetType::IntSlider, 15, 0, 15, 1, nullptr, 0, -1},
+    // Exe defaults: mode 1 (While held, 1-based) -> 0 here; turbo 40; piece waits 1; pieces all on (mask 15).
+    {"mode", "Placement", "While held: holds place as long as the piece key is down. Just once: one placement per press. Keep placing: presses place again and again.", SetType::Choice, 0, 0, 2, 1, kInstantModes, 3, -1},
+    {"turbo", "Time between builds", "Only for Keep placing: the pause between two placements.", SetType::IntSlider, 40, 10, 100, 1, nullptr, 0, -1},
+    {"wall", "Wait before wall", "Time to switch to the wall before placing. Raise it if the wrong piece is placed.", SetType::IntSlider, 1, 0, 50, 1, nullptr, 0, -1},
+    {"stairs", "Wait before stairs", "Time to switch to the stairs before placing. Raise it if the wrong piece is placed.", SetType::IntSlider, 1, 0, 50, 1, nullptr, 0, -1},
+    {"floor", "Wait before floor", "Time to switch to the floor before placing. Raise it if the wrong piece is placed.", SetType::IntSlider, 1, 0, 50, 1, nullptr, 0, -1},
+    {"cone", "Wait before cone", "Time to switch to the cone before placing. Raise it if the wrong piece is placed.", SetType::IntSlider, 1, 0, 50, 1, nullptr, 0, -1},
+    // Exe "pieces" is four toggles (wall/stairs/floor/cone), all on; kept as a 4-bit mask.
+    {"pieces", "Pieces", "Which pieces place themselves. The others work as usual. Bit mask: 1 wall, 2 stairs, 4 floor, 8 cone.", SetType::IntSlider, 15, 0, 15, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kPrefireSettings[] = {
-    {"shots", "Number of shots", "How often it fires before the wall.", SetType::IntSlider, 1, 1, 5, 1, nullptr, 0, -1},
-    {"wait", "Wait after shot", "Time between the last shot and the wall. Raise it if the wall comes before the shot.", SetType::IntSlider, 120, 20, 800, 10, nullptr, 0, -1},
+    // Exe JSON keys are "count" (1..3, default 1) and "delay" (0..150, default 80); the rebuild
+    // engine reads "shots" and "wait", so those keys stay.
+    {"shots", "Number of shots", "How often it fires before the wall.", SetType::IntSlider, 1, 1, 3, 1, nullptr, 0, -1},
+    {"wait", "Wait after shot", "Time between the last shot and the wall. Raise it if the wall comes before the shot.", SetType::IntSlider, 80, 0, 150, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kRetakeSettings[] = {
-    {"wait", "Wait before placing", "Time for the old wall to disappear. Raise it if yours does not get placed.", SetType::IntSlider, 150, 30, 1000, 10, nullptr, 0, -1},
+    // Exe: count 1 (1..3) and delay 120 (0..150); the rebuild engine reads "wait" only.
+    {"count", "Number of shots", "How often it fires before placing.", SetType::IntSlider, 1, 1, 3, 1, nullptr, 0, -1},
+    {"wait", "Wait before placing", "Time for the old wall to disappear. Raise it if yours does not get placed.", SetType::IntSlider, 120, 0, 150, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kSprintSettings[] = {
-    {"wait", "Wait before sprint", "Time between your click and the sprint.", SetType::IntSlider, 30, 0, 300, 5, nullptr, 0, -1},
+    // Exe key "delay": 30 ms (0..100). The rebuild engine reads "wait".
+    {"wait", "Wait before sprint", "Time between your click and the sprint.", SetType::IntSlider, 30, 0, 100, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kMantleSettings[] = {
-    {"interval", "Time between jumps", "Pause between two jumps.", SetType::IntSlider, 110, 20, 600, 10, nullptr, 0, -1},
+    // Exe key "delay": 150 ms (0..150). "hold" is read by the rebuild engine.
+    {"interval", "Time between jumps", "Pause between two jumps.", SetType::IntSlider, 150, 0, 150, 1, nullptr, 0, -1},
+    {"hold", "Runs", "Hold the key to repeat, or press once to start and again to stop.", SetType::Choice, 0, 0, 1, 1, kHoldChoices, 2, -1},
 };
 
 static const SettingDef kCrouchPeekSettings[] = {
-    {"count", "Number of crouches", "Two brings you back up where you started.", SetType::IntSlider, 2, 1, 6, 1, nullptr, 0, -1},
-    {"interval", "Time between crouches", "Pause between two crouches.", SetType::IntSlider, 90, 20, 600, 10, nullptr, 0, -1},
+    // Exe: count 2 (1..4), delay 150 (0..150). The rebuild engine reads "interval" for the delay.
+    {"count", "Number of crouches", "Two brings you back up where you started.", SetType::IntSlider, 2, 1, 4, 1, nullptr, 0, -1},
+    {"interval", "Time between crouches", "Pause between two crouches.", SetType::IntSlider, 150, 0, 150, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kAntiAimSettings[] = {
-    // Tooltip/range are inferred: the exe exposes no separate setting text for Anti Aim.
-    {"interval", "Time between crouches", "Pause between two crouches.", SetType::IntSlider, 80, 20, 500, 10, nullptr, 0, -1},
+    // Exe key "delay": 150 ms (0..150). The rebuild engine reads "interval".
+    {"interval", "Time between crouches", "Pause between two crouches.", SetType::IntSlider, 150, 0, 150, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kWeaponPulloutSettings[] = {
+    // Exe default weapon 1 (Pickaxe, 1-based) -> 0 here. Exe key "delay": 40 ms (0..100); engine reads "after".
     {"weapon", "Weapon", "What to equip. Set the slot keys on the Keys page.", SetType::Choice, 0, 0, 1, 1, kWeaponChoices, 2, -1},
-    {"after", "After edit", "Time between the edit and the switch. Raise it if edits do not confirm.", SetType::IntSlider, 120, 0, 600, 10, nullptr, 0, -1},
+    {"after", "After edit", "Time between the edit and the switch. Raise it if edits do not confirm.", SetType::IntSlider, 40, 0, 100, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kQuickFireSettings[] = {
+    // Exe: hold default 1 (While held, 1-based) -> 0 here; click 0 (Stays held); equip 0; shoot 165; pause 1505.
+    {"hold", "Runs", "Hold the key to repeat, or press once to start and again to stop.", SetType::Choice, 0, 0, 2, 1, kComboModeChoices, 3, -1},
     {"click", "Stays held / Clicks again", "Stays held through the switch, or lets go and clicks again on the shotgun.", SetType::Choice, 0, 0, 1, 1, kQuickFireModes, 2, -1},
-    {"equip", "Wait after pickaxe", "Time for the pickaxe to come out before it swings.", SetType::IntSlider, 150, 20, 800, 10, nullptr, 0, -1},
-    {"shoot", "Shotgun click time", "How long left click stays down on the shotgun.", SetType::IntSlider, 60, 10, 500, 5, nullptr, 0, -1},
-    {"pause", "Pause", "Pause before the next round. Match it to how fast your shotgun fires.", SetType::IntSlider, 250, 50, 2000, 10, nullptr, 0, -1},
+    {"equip", "Wait after pickaxe", "Time for the pickaxe to come out before it swings.", SetType::IntSlider, 0, 0, 100, 1, nullptr, 0, -1},
+    {"shoot", "Shotgun click time", "How long left click stays down on the shotgun.", SetType::IntSlider, 165, 0, 200, 1, nullptr, 0, -1},
+    {"pause", "Pause", "Pause before the next round. Match it to how fast your shotgun fires.", SetType::IntSlider, 1505, 300, 1600, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kFastHealSettings[] = {
-    {"wait", "Wait before healing", "Time for the heal to come out. Raise it if it is not used.", SetType::IntSlider, 250, 30, 1500, 10, nullptr, 0, -1},
+    // Exe key "delay": 150 ms (0..150). The rebuild engine reads "wait".
+    {"wait", "Wait before healing", "Time for the heal to come out. Raise it if it is not used.", SetType::IntSlider, 150, 0, 150, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kPickupSettings[] = {
-    {"interval", "Time between pickups", "Pause between two presses.", SetType::IntSlider, 90, 20, 1000, 10, nullptr, 0, -1},
+    // Exe key "delay": 100 ms (0..150). The rebuild engine reads "interval".
+    {"interval", "Time between pickups", "Pause between two presses.", SetType::IntSlider, 100, 0, 150, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kComboSettings[] = {
+    // Exe: speed 100 (50..200, 5); delay/repeat 100 (0..500); mode default 3 (Just once, 1-based) -> 2 here.
+    // The exe JSON name for the mode is "mode"; the rebuild engine reads "hold" with 0..2.
+    {"hold", "Runs", "Hold the key to repeat, press to start and stop, or play it once per press.", SetType::Choice, 2, 0, 2, 1, kComboModeChoices, 3, -1},
     {"speed", "Playback speed", "100 % is as you recorded it. 200 % is twice as fast.", SetType::IntSlider, 100, 50, 200, 5, nullptr, 0, -1},
-    {"repeat", "Time between repeats", "Pause before it plays again, when it repeats.", SetType::IntSlider, 200, 0, 2000, 10, nullptr, 0, -1},
+    {"repeat", "Time between repeats", "Pause before it plays again, when it repeats.", SetType::IntSlider, 100, 0, 500, 1, nullptr, 0, -1},
 };
 
 static const SettingDef kDynamicSettings[] = {
-    {"strength", "Correction strength", "How much of the measured error is corrected. 0 % changes nothing.", SetType::IntSlider, 100, 0, 200, 5, nullptr, 0, -1},
+    {"strength", "Correction strength", "How much of the measured error is corrected. 0 % changes nothing.", SetType::IntSlider, 80, 0, 150, 5, nullptr, 0, -1},
     {"where", "Works", "In games means: while the mouse cursor is hidden.", SetType::Choice, 0, 0, 1, 1, kDynamicWhere, 2, -1},
-    {"options", "Corrects", "By speed too: fast and slow moves apart. Same both ways: left and right alike. Overall speed: your average miss too. Hand tilt: straightens slanted swipes.", SetType::Choice, 2, 0, 4, 1, kDynamicOptionChoices, 5, -1},
-    {"vertical", "Up/down speed", "Vertical movement compared to horizontal. 100 % leaves it alone.", SetType::IntSlider, 100, 50, 200, 5, nullptr, 0, -1},
-    {"multiplier", "Mouse speed", "Speeds up or slows down all movement. 100 % leaves it alone.", SetType::IntSlider, 100, 50, 200, 5, nullptr, 0, -1},
-    {"turn", "Full turn distance", "How far you move the mouse for a full 360 in your game. Measure finds it for you.", SetType::IntSlider, 30, 5, 120, 1, nullptr, 0, -1},
-    {"keep", "Keep learning", "Learns from how you really aim, so you do not have to calibrate again.", SetType::Toggle, 1, 0, 1, 1, nullptr, 0, -1},
+    // Exe "options" is four independent toggles, all off by default; kept as a 4-bit mask
+    // (1 By speed too, 2 Same both ways, 4 Overall speed, 8 Hand tilt) because SettingDef has no multi-toggle type.
+    {"options", "Corrects", "By speed too: fast and slow moves apart. Same both ways: left and right alike. Overall speed: your average miss too. Hand tilt: straightens slanted swipes. Bit mask: 1 By speed too, 2 Same both ways, 4 Overall speed, 8 Hand tilt.", SetType::IntSlider, 0, 0, 15, 1, nullptr, 0, -1},
+    {"vertical", "Up/down speed", "Vertical movement compared to horizontal. 100 % leaves it alone.", SetType::IntSlider, 100, 50, 150, 1, nullptr, 0, -1},
+    {"multiplier", "Mouse speed", "Speeds up or slows down all movement. 100 % leaves it alone.", SetType::IntSlider, 100, 50, 150, 1, nullptr, 0, -1},
+    {"dpi", "Mouse DPI", "The DPI your mouse is set to. Used to turn counts into real distance.", SetType::IntSlider, 800, 200, 6400, 50, nullptr, 0, -1},
+    {"turn", "Full turn distance", "How far you move the mouse for a full 360 in your game. Measure finds it for you.", SetType::IntSlider, 35, 8, 120, 1, nullptr, 0, -1},
+    // Exe JSON key is "learn"; default off. The rebuild engine does not read it yet.
+    {"learn", "Keep learning", "Learns from how you really aim, so you do not have to calibrate again.", SetType::Toggle, 0, 0, 1, 1, nullptr, 0, -1},
 };
 
 // ---------------------------------------------------------------------------
-// 19 macros, in menu order
+// 19 macros, in menu order. Note: the exe's own feature id strings for four of these are
+// "instabuild" (Instant build), "clicksprint" (Click sprint) and "pullout" (Weapon Pullout);
+// the rebuild ids stay "instant", "sprint" and "weaponpull" for config compatibility.
 // ---------------------------------------------------------------------------
 const FeatureDef kFeatures[] = {
     {"drag", "Editing", "Drag edit", "Hold to select tiles, release to finish.",
      "Hold your edit key, sweep over the tiles, let go. While you hold it, the look key lets go of the tiles so you can turn and move freely.", 0, kDragSettings, countof(kDragSettings)},
     {"single", "Editing", "Single edit", "One edit, tile and confirm per press.",
-     "One press opens the edit, takes the tile you aim at and confirms. Give it its own key to use it next to another edit mode.", 27, kSingleSettings, countof(kSingleSettings)},
+     "One press opens the edit, takes the tile you aim at and confirms. Give it its own key to use it next to another edit mode.", 27, nullptr, 0},
     {"double", "Editing", "Double edit", "Repeats the whole edit while held.",
      "Opens and closes the same tile over and over. Give it its own key to use it next to another edit mode.", 28, kDoubleSettings, countof(kDoubleSettings)},
     {"simple", "Editing", "Simple edit", "Repeats only the edit key while held.",

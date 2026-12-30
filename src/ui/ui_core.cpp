@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <string>
 
 namespace ui {
@@ -76,6 +77,58 @@ bool MenuButton(const char* label, bool active, const ImVec4& accent,
   return clicked;
 }
 
+// Runs one entry of the exe's main menu (kMenuCommands order).
+void RunMenuCommand(app::Store& store, app::Engine& engine, UiState& st, double now, int cmd) {
+  switch (cmd) {
+    case 0: // Start or stop macros
+      engine.toggle();
+      if (store.ui.sound) platform::PlayNote(engine.running() ? 1 : 2);
+      break;
+    case 1: // Switch view
+      store.ui.clickView = !store.ui.clickView;
+      store.saveAll();
+      st.say(store.ui.clickView ? "Show everything in columns" : "Back to the window", now);
+      break;
+    case 2: // Open settings
+      ClosePanels(st);
+      st.showSettings = true;
+      break;
+    case 3: // Tutorial
+      ClosePanels(st);
+      st.showTutorial = true;
+      break;
+    case 4: // Automatic tuning
+      ClosePanels(st);
+      st.showTuning = true;
+      break;
+    case 5: // Calibrate aim
+      st.page = 4;
+      ClosePanels(st);
+      st.say("Calibrate your aim", now);
+      break;
+    case 6: // Compare aim with and without
+      st.page = 4;
+      ClosePanels(st);
+      st.say("Compare with and without", now);
+      break;
+    case 7: // Show keys
+      ClosePanels(st);
+      st.showKeys = true;
+      break;
+    case 8: // Visuals
+      ClosePanels(st);
+      st.showVisuals = true;
+      break;
+    case 9: // Move visuals on screen
+      ClosePanels(st);
+      st.arrange = true;
+      st.say("Drag to move, scroll to resize", now);
+      break;
+    default:
+      break;
+  }
+}
+
 } // namespace
 
 void UiState::say(const std::string& text, double now) {
@@ -94,17 +147,24 @@ void DrawTopBar(app::Store& store, app::Engine& engine, UiState& st, double now)
   const float sp = ImGui::GetStyle().ItemSpacing.x;
   const float padx = ImGui::GetStyle().FramePadding.x;
 
-  // Brand, then the right-aligned status pill and panel buttons on the same row.
-  ImGui::PushStyleColor(ImGuiCol_Text, accent);
-  ImGui::TextUnformatted("Infinity");
-  ImGui::PopStyleColor();
-  const float brandW = ImGui::CalcTextSize("Infinity").x;
+  // Brand button (opens the main menu), then the right-aligned status pill and panel buttons.
+  const char* homePopup = "Infinity##home";
+  const bool homeOpen = ImGui::IsPopupOpen(homePopup);
+  if (MenuButton("Infinity", homeOpen, accent, raised0, raised1, text, darkText)) {
+    ImGui::OpenPopup(homePopup);
+  }
+  if (ImGui::IsItemHovered() && !homeOpen) {
+    ImGui::SetTooltip("Open menu");
+  }
+  const float brandW = ImGui::CalcTextSize("Infinity").x + padx * 2.0f;
 
   const bool running = engine.running();
   const int on = CountOn(store);
   char pill[128];
-  if (on == 0) {
+  if (on == 0 && !running) {
     std::snprintf(pill, sizeof(pill), "All off");
+  } else if (running && on == 0) {
+    std::snprintf(pill, sizeof(pill), "Running, nothing on");
   } else if (running) {
     std::snprintf(pill, sizeof(pill), "Running, %d on", on);
   } else {
@@ -117,9 +177,9 @@ void DrawTopBar(app::Store& store, app::Engine& engine, UiState& st, double now)
     }
   }
 
-  const char* panelLabels[4] = {"Keys", "Visuals", "Settings", "Tutorial"};
+  const char* panelLabels[6] = {"Keys", "Visuals", "Settings", "Tutorial", "Tuning", "Time"};
   float total = ImGui::CalcTextSize(pill).x + padx * 2.0f;
-  for (int i = 0; i < 4; ++i) {
+  for (int i = 0; i < 6; ++i) {
     total += ImGui::CalcTextSize(panelLabels[i]).x + padx * 2.0f + sp;
   }
   float rightX = ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x - total;
@@ -137,8 +197,9 @@ void DrawTopBar(app::Store& store, app::Engine& engine, UiState& st, double now)
                                               : "Click to start your macros");
   }
 
-  bool* panelFlags[4] = {&st.showKeys, &st.showVisuals, &st.showSettings, &st.showTutorial};
-  for (int i = 0; i < 4; ++i) {
+  bool* panelFlags[6] = {&st.showKeys, &st.showVisuals, &st.showSettings, &st.showTutorial,
+                         &st.showTuning, &st.showTime};
+  for (int i = 0; i < 6; ++i) {
     ImGui::SameLine();
     bool* flag = panelFlags[i];
     ImGui::PushID(i);
@@ -148,6 +209,31 @@ void DrawTopBar(app::Store& store, app::Engine& engine, UiState& st, double now)
       *flag = !wasOpen;
     }
     ImGui::PopID();
+  }
+
+  // Main menu popup: the exe's ten top-left commands, plus the Time row.
+  if (ImGui::BeginPopup(homePopup)) {
+    bool closePopup = false;
+    for (int i = 0; i < 10; ++i) {
+      ImGui::PushID(200 + i);
+      if (ImGui::Selectable(app::kMenuCommands[i][0])) {
+        RunMenuCommand(store, engine, st, now, i);
+        closePopup = true;
+      }
+      ImGui::PopID();
+      if (app::kMenuCommands[i][1] && std::strcmp(app::kMenuCommands[i][1], "Action") != 0) {
+        ImGui::TextDisabled("%s", app::kMenuCommands[i][1]);
+      }
+    }
+    ImGui::Separator();
+    if (ImGui::Selectable("Time left")) {
+      ClosePanels(st);
+      st.showTime = true;
+      closePopup = true;
+    }
+    ImGui::TextDisabled("How long your macros can still run, and how to get more hours.");
+    if (closePopup) ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
   }
 
   // Page tabs, with the search box on the right of the same row.

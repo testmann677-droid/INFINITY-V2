@@ -107,7 +107,7 @@ void configSuite(const std::string& baseDir) {
   s.ui.accent[0] = 0.5f;
   s.ui.hoursKey = enc;
   s.engine.on["prefire"] = true;
-  s.engine.vals["prefire"]["wait"] = 222;
+  s.engine.vals["prefire"]["wait"] = 140;
   s.engine.keys[4] = 0x57;
   std::string status;
   ok = s.saveAll(&status);
@@ -124,7 +124,7 @@ void configSuite(const std::string& baseDir) {
   check(s2.ui.menuKey == 0x57, "ui.menuKey round trip");
   check(std::fabs(s2.ui.accent[0] - 0.5f) < 0.01f, "ui.accent round trip");
   check(s2.engine.featureOn("prefire"), "engine feature on round trip");
-  check(s2.engine.value("prefire", "wait", -1) == 222, "engine feature value round trip");
+  check(s2.engine.value("prefire", "wait", -1) == 140, "engine feature value round trip");
   check(s2.engine.keys[4] == 0x57, "engine key bind round trip");
   std::string dec;
   check(DpapiUnprotect(s2.ui.hoursKey, dec) && dec == "INFINITY-TEST-KEY-123",
@@ -224,11 +224,11 @@ void engineSuite() {
     e.setRunning(true);
 
     e.simKey(0x2e, true, U(1000));
-    e.simTick(U(1020));                       // 20 ms: before the 35 ms wait
+    e.simTick(U(1010));                       // 10 ms: before the 15 ms default wait
     auto early = e.takeSent();
     check(!contains(early, 0x18, true), "drag waits its delay");
 
-    e.simTick(U(1040));                       // 40 ms: select key goes down
+    e.simTick(U(1020));                       // 20 ms: select key goes down
     auto sel = e.takeSent();
     check(contains(sel, 0x18, true), "drag selects");
 

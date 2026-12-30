@@ -762,7 +762,7 @@ struct Engine::Impl {
       for (int i = 0; i < 4; ++i) piece[i] = PieceState();
       return;
     }
-    int mode = clampi(val({"instant"}, {"mode"}, 1), 0, 2);
+    int mode = clampi(val({"instant"}, {"mode"}, 0), 0, 2);
     int turbo = clampi(val({"instant"}, {"turbo"}, 120), 10, 2000);
     int pk = keyOf(9);
     for (int i = 0; i < 4; ++i) {

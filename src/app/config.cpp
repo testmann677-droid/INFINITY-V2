@@ -732,12 +732,15 @@ void EngineConfig::setDefaults() {
     }
     vals[f.id] = sv;
   }
+  // The exe's initializer (FUN_140002650) turns only Drag edit on; all other macros start off.
+  on["drag"] = true;
   keys.fill(0);
   for (int i = 0; i < kBindCount && i < (int)keys.size(); ++i) keys[(size_t)i] = kBinds[i].defaultKey;
-  fps = {90, 144};
-  ping = {30, 70};
-  displayLimit = 3;
-  tuneFor = 1;
+  // Tuning initializer defaults from the exe: fps 60..144, ping 0..0, No limit, Tune for = Reliability (0-based 2).
+  fps = {60, 144};
+  ping = {0, 0};
+  displayLimit = 0;
+  tuneFor = 2;
   tuningOn = false;
   combo.clear();
   aim = {0.f, 0.f, 0.f, 0.f};
@@ -768,7 +771,43 @@ int EngineConfig::value(const std::string& id, const std::string& key, int def) 
 // ------------------------------------------------------------------ UiSettings
 
 void UiSettings::setDefaults() {
-  *this = UiSettings();
+  // Values from the exe's .data initializer (analysis/dossiers/defaults.md, hud_defaults.md).
+  accent[0] = 0.94902f;
+  accent[1] = 0.662745f;
+  accent[2] = 0.494118f;
+  scale = 100;
+  palette = 0;              // Graphite
+  blur = true;
+  reducedMotion = false;
+  menuKey = 0x152;          // Insert
+  clickView = false;
+  window[0] = 0;
+  window[1] = 0;
+  columnsPlaced = false;
+  sound = true;
+  intro = false;
+  hideTaskbar = false;
+  hideCapture = false;
+  glass = true;
+  frost = 45;
+  effect = 0;               // None
+  tone = 0;
+  effectLevel = 60;
+  effectSpeed = 100;
+  tutorial = 0;
+  hoursKey.clear();
+  profile = "Default";
+  activeList = true;
+
+  // HUD defaults: all parts on, Liquid style, Accent colour, Show = Always, name "Infinity".
+  hudStyle = 0;             // Liquid
+  hudColour = 0;            // Accent
+  hudShow = 0;              // Always
+  hudWatermark = true;
+  hudList = true;
+  hudKeystrokes = true;
+  hudMouse = true;
+  watermarkName = "Infinity";
 }
 
 // ------------------------------------------------------------------ path helpers
