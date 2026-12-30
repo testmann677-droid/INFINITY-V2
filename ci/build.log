@@ -1,0 +1,24 @@
+[1/20] Building CXX object CMakeFiles\Infinity.dir\src\app\data_features.cpp.obj
+[2/20] Building CXX object CMakeFiles\Infinity.dir\src\app\data_keys.cpp.obj
+[3/20] Building CXX object CMakeFiles\Infinity.dir\src\platform\platform.cpp.obj
+[4/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_core.cpp.obj
+[5/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_features.cpp.obj
+[6/20] Building CXX object CMakeFiles\Infinity.dir\src\app\engine.cpp.obj
+[7/20] Building CXX object CMakeFiles\Infinity.dir\src\main.cpp.obj
+[8/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_extra.cpp.obj
+[9/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_panels.cpp.obj
+[10/20] Building RC object CMakeFiles\Infinity.dir\app.rc.res
+[11/20] Building CXX object CMakeFiles\Infinity.dir\src\ui\ui_overlay.cpp.obj
+[12/20] Building CXX object CMakeFiles\Infinity.dir\_deps\imgui-src\imgui.cpp.obj
+FAILED: [code=2] CMakeFiles/Infinity.dir/_deps/imgui-src/imgui.cpp.obj 
+"C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.52.37025\bin\Hostx64\x64\cl.exe"  /nologo /TP -DNOMINMAX -DUNICODE -DWIN32_LEAN_AND_MEAN -D_CRT_SECURE_NO_WARNINGS -D_UNICODE -ID:\a\INFINITY-V2\INFINITY-V2\src -ID:\a\INFINITY-V2\INFINITY-V2\build\_deps -ID:\a\INFINITY-V2\INFINITY-V2\build\_deps\imgui-src -ID:\a\INFINITY-V2\INFINITY-V2\build\_deps\imgui-src\backends /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MT /utf-8 /W3 /showIncludes /FoCMakeFiles\Infinity.dir\_deps\imgui-src\imgui.cpp.obj /FdCMakeFiles\Infinity.dir\ /FS -c D:\a\INFINITY-V2\INFINITY-V2\build\_deps\imgui-src\imgui.cpp
+D:\a\INFINITY-V2\INFINITY-V2\build\_deps\imgui-src\imgui.cpp(11393): error C2065: 'ImGuiConfigFlags_NavEnableSetMousePos': undeclared identifier
+D:\a\INFINITY-V2\INFINITY-V2\build\_deps\imgui-src\imgui.cpp(11396): error C2065: 'ImGuiConfigFlags_NavEnableSetMousePos': undeclared identifier
+D:\a\INFINITY-V2\INFINITY-V2\build\_deps\imgui-src\imgui.cpp(11398): error C2065: 'ImGuiConfigFlags_NavNoCaptureKeyboard': undeclared identifier
+D:\a\INFINITY-V2\INFINITY-V2\build\_deps\imgui-src\imgui.cpp(11401): error C2065: 'ImGuiConfigFlags_NavNoCaptureKeyboard': undeclared identifier
+[13/20] Building CXX object CMakeFiles\Infinity.dir\_deps\imgui-src\imgui_tables.cpp.obj
+[14/20] Building CXX object CMakeFiles\Infinity.dir\_deps\imgui-src\imgui_draw.cpp.obj
+[15/20] Building CXX object CMakeFiles\Infinity.dir\src\selftest.cpp.obj
+[16/20] Building CXX object CMakeFiles\Infinity.dir\_deps\imgui-src\imgui_widgets.cpp.obj
+[17/20] Building CXX object CMakeFiles\Infinity.dir\src\app\config.cpp.obj
+ninja: build stopped: subcommand failed.
